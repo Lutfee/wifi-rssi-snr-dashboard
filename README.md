@@ -52,7 +52,7 @@ python wifi_dashboard.py
 Then open `http://127.0.0.1:5000` in your browser.
 
 ### 3. Android APK
-Download `dist/android/app-debug.apk` from this repository (or from GitHub Actions artifacts / Releases) and install it on Android 8.0+ (API 26+). Grant **Location / Nearby Wi-Fi Devices** permission when prompted so Android can read live Wi-Fi RSSI and nearby APs.
+Download [`dist/android/WiFi_Dashboard.apk`](dist/android/WiFi_Dashboard.apk) from this repository (or from GitHub Actions artifacts / Releases) and install it on Android 8.0+ (API 26+). Grant **Location / Nearby Wi-Fi Devices** permission when prompted so Android can read live Wi-Fi RSSI and nearby APs.
 
 ### 4. Run Automated UAT Tests
 ```bash
