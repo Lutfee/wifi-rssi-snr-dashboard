@@ -3,10 +3,15 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    tags:
+      - 'v*'
     paths:
       - 'android_app/**'
       - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -37,3 +42,10 @@ jobs:
           name: WiFi_Dashboard_APK
           path: android_app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android_app/app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true

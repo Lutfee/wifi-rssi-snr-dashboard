@@ -434,7 +434,7 @@
         </select>
         <input type="text" id="customPingInput" placeholder="IP / Host" style="width: 105px; display: none;" />
         <label for="autoPingToggle" style="margin-left: 4px; cursor: pointer;" title="Automatically ping target on each refresh cycle">
-          <input type="checkbox" id="autoPingToggle" checked style="vertical-align: middle; margin-right: 2px;" /> Auto
+          <input type="checkbox" id="autoPingToggle" style="vertical-align: middle; margin-right: 2px;" /> Auto
         </label>
       </div>
 
@@ -442,6 +442,7 @@
       <button id="pauseBtn" class="btn">Pause</button>
       <button id="clearBtn" class="btn">Clear</button>
       <button id="exportBtn" class="btn btn-primary">Export CSV</button>
+      <button id="checkUpdateBtn" class="btn" title="Check GitHub Releases for a newer version">v1.1.0 &middot; Update</button>
     </div>
   </div>
 
@@ -473,6 +474,70 @@
     <div class="meta-item">
       <div class="meta-label">Wireless Adapter &amp; MAC</div>
       <div id="metaInterface" class="meta-value" style="font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">--</div>
+    </div>
+  </div>
+
+  <!-- Plain-English Wi-Fi Health Summary & Insights (For Non-Technical Team) -->
+  <div id="insightsPanel" class="panel-card" style="margin-bottom: 20px; background: linear-gradient(135deg, rgba(19, 27, 46, 0.96) 0%, rgba(22, 34, 60, 0.96) 100%); border-color: #2c3e66;">
+    <div class="panel-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+      <div>
+        <div class="panel-title" style="display: flex; align-items: center; gap: 10px; font-size: 1.08rem;">
+          <span>💡</span>
+          Wi-Fi Health Summary &amp; Live Insights
+          <span id="healthGradeBadge" class="badge badge-good">Analyzing...</span>
+        </div>
+        <div id="healthHeadline" class="panel-subtitle" style="font-size: 0.88rem; color: #cbd5e1; margin-top: 4px;">
+          Reading your Wi-Fi connection and translating technical metrics into plain English...
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="text-align: right; background: rgba(11, 15, 25, 0.7); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 14px;">
+          <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">Overall Health Score</div>
+          <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 4px;">
+            <span id="healthScoreValue" style="font-size: 1.65rem; font-weight: 800; color: var(--accent-emerald);">--</span>
+            <span style="font-size: 0.82rem; color: var(--text-secondary);">/ 100</span>
+          </div>
+        </div>
+        <button id="copyTeamSummaryBtn" class="btn" style="font-size: 0.78rem; padding: 8px 12px;" title="Copy a plain-English Wi-Fi summary to share with IT or your team">Copy Summary</button>
+      </div>
+    </div>
+
+    <!-- Activity Readiness Row -->
+    <div id="activityReadinessGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; margin-bottom: 14px;">
+      <div style="background: rgba(11, 15, 25, 0.65); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.82rem; color: #e2e8f0;">🎥 Video Calls</span>
+        <span id="readyVideo" class="badge badge-good">--</span>
+      </div>
+      <div style="background: rgba(11, 15, 25, 0.65); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.82rem; color: #e2e8f0;">📁 Cloud / Uploads</span>
+        <span id="readyUploads" class="badge badge-good">--</span>
+      </div>
+      <div style="background: rgba(11, 15, 25, 0.65); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.82rem; color: #e2e8f0;">🌐 Web &amp; Email</span>
+        <span id="readyWeb" class="badge badge-good">--</span>
+      </div>
+      <div style="background: rgba(11, 15, 25, 0.65); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.82rem; color: #e2e8f0;">💻 Remote / Live Apps</span>
+        <span id="readyRealtime" class="badge badge-good">--</span>
+      </div>
+    </div>
+
+    <!-- Plain-English Insights & Recommended Actions -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;">
+      <div style="background: rgba(11, 15, 25, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 15px;">
+        <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan); font-weight: 700; margin-bottom: 8px;">What's Happening Right Now (Live Analysis)</div>
+        <ul id="insightsSummaryList" style="list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 0.83rem; color: #cbd5e1; line-height: 1.45;">
+          <li>Waiting for live Wi-Fi telemetry...</li>
+        </ul>
+      </div>
+
+      <div style="background: rgba(11, 15, 25, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 15px;">
+        <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-amber); font-weight: 700; margin-bottom: 8px;">Recommended Next Steps</div>
+        <ul id="insightsActionList" style="list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 0.83rem; color: #cbd5e1; line-height: 1.45;">
+          <li>Waiting for live Wi-Fi telemetry...</li>
+        </ul>
+      </div>
     </div>
   </div>
 
@@ -681,7 +746,7 @@
     <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
       <div>
         <div class="panel-title" style="display: flex; align-items: center; gap: 8px;">
-          <span class="pulse-dot" id="pingLogDot" style="width: 10px; height: 10px;"></span>
+          <span class="pulse-dot paused" id="pingLogDot" style="width: 10px; height: 10px;"></span>
           Real-Time Ping Latency Monitor &amp; Live Terminal Log
         </div>
         <div class="panel-subtitle">Target: <strong id="activePingTargetLabel" style="color: var(--accent-amber);">Default Gateway</strong> &bull; Continuous ICMP packet stream &amp; real-time diagnostics</div>
@@ -706,7 +771,7 @@
         </div>
 
         <button id="panelPingNowBtn" class="btn btn-amber" style="padding: 5px 12px; font-size: 0.78rem;">Ping Now</button>
-        <button id="panelToggleAutoPingBtn" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">Pause Ping</button>
+        <button id="panelToggleAutoPingBtn" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">Resume Ping</button>
         <button id="panelClearPingLogBtn" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">Clear Log</button>
         <button id="panelCopyPingLogBtn" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">Copy Log</button>
       </div>
@@ -731,7 +796,7 @@
 
     <!-- Real-Time Terminal Log Stream Window -->
     <div id="pingConsoleWindow" style="background: #060913; border: 1px solid #1e293b; border-radius: 8px; padding: 12px 14px; height: 230px; overflow-y: auto; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.81rem; line-height: 1.6; color: #cbd5e1; user-select: text;">
-      <div style="color: #64748b;">[System] Real-time ping monitor initialized. Type a custom IP or select a target above to start stream.</div>
+      <div style="color: #64748b;">[System] Ping monitor is idle (manual mode). Click "Ping Now" or enable Auto Ping when ready.</div>
     </div>
   </div>
 
@@ -822,7 +887,7 @@
     let lastPingResult = null;
     let detectedGateway = null;
     let activePingTarget = 'gateway';
-    let autoPingActive = true;
+    let autoPingActive = false;
     let customPingTargets = [];
     try {
       customPingTargets = JSON.parse(localStorage.getItem('wifi_ping_custom_ips') || '[]');
@@ -1633,11 +1698,179 @@
           logBody.removeChild(logBody.lastChild);
         }
 
+        // Update Non-Technical Team Summary & Live Insights
+        updateWifiInsights(data, rssiStats);
+
       } catch (err) {
         console.error('Error fetching Wi-Fi telemetry:', err);
       } finally {
         isFetching = false;
       }
+    }
+
+    let latestPlainSummaryText = '';
+
+    function updateWifiInsights(data, rssiStats) {
+      const rssi = Number(data.rssi_dbm ?? -70);
+      const snr = Number(data.snr_db ?? 20);
+      const coCh = Number(data.co_channel_count ?? 0);
+      const qual = Number(data.signal_quality ?? 50);
+      const rx = Number(data.rx_rate_mbps ?? 0);
+      const tx = Number(data.tx_rate_mbps ?? 0);
+      const band = data.band || 'Unknown';
+      const channel = data.channel || 0;
+      const jitter = rssiStats && rssiStats.std !== '--' ? parseFloat(rssiStats.std) : 0;
+
+      // Health Score (0..100)
+      const sigPts = Math.max(0, Math.min(40, ((rssi + 90) / 45) * 40));
+      const snrPts = Math.max(0, Math.min(35, ((snr - 5) / 35) * 35));
+      const congPts = Math.max(0, 15 - Math.min(15, coCh * 4));
+      const qualPts = Math.max(0, Math.min(10, (qual / 100) * 10));
+      const score = Math.round(sigPts + snrPts + congPts + qualPts);
+
+      let grade = { label: 'Needs Attention', cls: 'badge-poor', color: '#f43f5e', headline: 'Your Wi-Fi is struggling right now — video calls or downloads may lag or drop.' };
+      if (score >= 85) {
+        grade = { label: 'Great', cls: 'badge-excellent', color: '#10b981', headline: 'Your Wi-Fi is fast, clean, and ready for HD video calls and large file uploads.' };
+      } else if (score >= 68) {
+        grade = { label: 'Good', cls: 'badge-good', color: '#06b6d4', headline: 'Your Wi-Fi is healthy and reliable for everyday office work and meetings.' };
+      } else if (score >= 45) {
+        grade = { label: 'Fair', cls: 'badge-fair', color: '#f59e0b', headline: 'Your Wi-Fi works, but weak signal or interference may cause occasional slowdowns.' };
+      }
+
+      const scoreEl = document.getElementById('healthScoreValue');
+      const gradeEl = document.getElementById('healthGradeBadge');
+      const headlineEl = document.getElementById('healthHeadline');
+      if (scoreEl) {
+        scoreEl.textContent = score;
+        scoreEl.style.color = grade.color;
+      }
+      if (gradeEl) {
+        gradeEl.textContent = grade.label;
+        gradeEl.className = `badge ${grade.cls}`;
+      }
+      if (headlineEl) headlineEl.textContent = grade.headline;
+
+      // Activity Readiness
+      function setReady(id, text, cls) {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = text; el.className = `badge ${cls}`; }
+      }
+      if (score >= 70 && snr >= 22) setReady('readyVideo', 'Smooth HD', 'badge-excellent');
+      else if (score >= 48) setReady('readyVideo', 'May Lag', 'badge-fair');
+      else setReady('readyVideo', 'Unstable', 'badge-poor');
+
+      if (tx >= 100 && score >= 65) setReady('readyUploads', 'Fast', 'badge-excellent');
+      else if (tx >= 25 && score >= 45) setReady('readyUploads', 'Moderate', 'badge-fair');
+      else setReady('readyUploads', 'Slow', 'badge-poor');
+
+      if (score >= 45) setReady('readyWeb', 'Instant', 'badge-excellent');
+      else if (score >= 25) setReady('readyWeb', 'Okay', 'badge-fair');
+      else setReady('readyWeb', 'Sluggish', 'badge-poor');
+
+      if (score >= 72 && jitter <= 4.5) setReady('readyRealtime', 'Responsive', 'badge-excellent');
+      else if (score >= 50) setReady('readyRealtime', 'Some Delay', 'badge-fair');
+      else setReady('readyRealtime', 'Jittery', 'badge-poor');
+
+      // Plain-English Live Analysis Bullets
+      const findings = [];
+      if (rssi >= -50) {
+        findings.push('📶 <strong>Signal Strength:</strong> Very strong — you are close to the Wi-Fi router with minimal wall obstruction.');
+      } else if (rssi >= -67) {
+        findings.push('📶 <strong>Signal Strength:</strong> Good — strong enough for reliable daily work and meetings.');
+      } else if (rssi >= -75) {
+        findings.push('📶 <strong>Signal Strength:</strong> Getting weak — walls or distance from the router are reducing your signal.');
+      } else {
+        findings.push('📶 <strong>Signal Strength:</strong> Very weak — you are near the edge of Wi-Fi coverage.');
+      }
+
+      if (snr >= 35) {
+        findings.push('✨ <strong>Airwave Clarity:</strong> Very clean — background radio noise is low compared to your signal.');
+      } else if (snr >= 20) {
+        findings.push('✨ <strong>Airwave Clarity:</strong> Acceptable — some background interference is present, but data flows normally.');
+      } else {
+        findings.push('✨ <strong>Airwave Clarity:</strong> Noisy environment — background radio interference is competing with your Wi-Fi.');
+      }
+
+      if (coCh === 0) {
+        findings.push(`🛣️ <strong>Channel Traffic:</strong> Clear lane — no nearby routers are sharing Channel ${channel}.`);
+      } else if (coCh <= 2) {
+        findings.push(`🛣️ <strong>Channel Traffic:</strong> Light sharing — ${coCh} nearby router(s) share Channel ${channel} (normal in offices).`);
+      } else {
+        findings.push(`🛣️ <strong>Channel Traffic:</strong> Crowded — ${coCh} nearby routers are competing on Channel ${channel}, which can slow peak speeds.`);
+      }
+
+      if (band.includes('5') || band.includes('6')) {
+        findings.push(`🚀 <strong>Wi-Fi Band (${escapeHtml(band)}):</strong> Using the fast modern lane (great speeds, shorter range through thick walls).`);
+      } else if (band.includes('2.4')) {
+        findings.push('🐢 <strong>Wi-Fi Band (2.4 GHz):</strong> Using the long-range lane (goes through walls well, but slower and more crowded).');
+      }
+
+      if (historyData.length >= 5) {
+        if (jitter <= 2.5) {
+          findings.push(`🧭 <strong>Stability:</strong> Very steady — signal barely fluctuates (±${jitter.toFixed(1)} dB).`);
+        } else if (jitter <= 5.0) {
+          findings.push(`🧭 <strong>Stability:</strong> Minor fluctuations (±${jitter.toFixed(1)} dB) — normal if people are walking nearby.`);
+        } else {
+          findings.push(`🧭 <strong>Stability:</strong> Unsteady signal (±${jitter.toFixed(1)} dB swings) — may cause brief call freezes.`);
+        }
+      }
+
+      // Actionable Recommendations
+      const actions = [];
+      if (rssi < -67) {
+        actions.push('🚶 <strong>Move closer or reduce walls:</strong> Step closer to the Wi-Fi router or open office doors if possible.');
+      }
+      if (band.includes('2.4') && (coCh >= 2 || rx < 150)) {
+        actions.push('🔄 <strong>Switch to 5 GHz Wi-Fi:</strong> If your office has a 5G / 5 GHz Wi-Fi name, connecting to it will usually boost speed.');
+      }
+      if (coCh >= 3) {
+        actions.push(`🛠️ <strong>Ask IT to check Channel ${channel}:</strong> Multiple nearby routers are overlapping here; switching the router to a quieter channel will help.`);
+      }
+      if (snr < 20) {
+        actions.push('📡 <strong>Reduce nearby interference:</strong> Keep away from microwaves, metal cabinets, or dense electronic clusters.');
+      }
+      if (rx > 0 && tx > 0 && tx < rx * 0.45) {
+        actions.push('📤 <strong>Upload speed note:</strong> Your device hears the router well, but sending data back is slower — moving slightly closer helps uploads.');
+      }
+      if (actions.length === 0) {
+        actions.push('✅ <strong>No action needed:</strong> Your Wi-Fi connection is performing smoothly across all checks.');
+      }
+
+      const sumEl = document.getElementById('insightsSummaryList');
+      const actEl = document.getElementById('insightsActionList');
+      if (sumEl) sumEl.innerHTML = findings.map(f => `<li>${f}</li>`).join('');
+      if (actEl) actEl.innerHTML = actions.map(a => `<li>${a}</li>`).join('');
+
+      const stripHtml = (s) => s.replace(/<[^>]+>/g, '');
+      latestPlainSummaryText = [
+        `Wi-Fi Health Report (${data.ssid || 'Unknown'} · ${band} Ch ${channel})`,
+        `Overall Score: ${score}/100 (${grade.label}) — ${grade.headline}`,
+        ``,
+        `What's Happening:`,
+        ...findings.map(f => `- ${stripHtml(f)}`),
+        ``,
+        `Recommended Next Steps:`,
+        ...actions.map(a => `- ${stripHtml(a)}`),
+        ``,
+        `Technical Snapshot: RSSI ${rssi} dBm | SNR ${snr} dB | Rx/Tx ${rx}/${tx} Mbps | AP ${data.bssid || '--'}`
+      ].join('\n');
+    }
+
+    const copyTeamSummaryBtn = document.getElementById('copyTeamSummaryBtn');
+    if (copyTeamSummaryBtn) {
+      copyTeamSummaryBtn.addEventListener('click', (e) => {
+        if (!latestPlainSummaryText) {
+          alert('Waiting for Wi-Fi data first.');
+          return;
+        }
+        navigator.clipboard.writeText(latestPlainSummaryText).then(() => {
+          const orig = e.target.textContent;
+          e.target.textContent = 'Copied!';
+          setTimeout(() => { e.target.textContent = orig; }, 1800);
+        }).catch(() => {
+          alert('Could not copy summary to clipboard.');
+        });
+      });
     }
 
     function restartPolling() {
@@ -1879,11 +2112,44 @@
       document.body.removeChild(link);
     });
 
-    // Initialize ping targets, quick chips, and initial ICMP test
+    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    if (checkUpdateBtn) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersion === 'function') {
+        try {
+          checkUpdateBtn.textContent = `v${window.AndroidBridge.getAppVersion()} · Update`;
+        } catch (e) {}
+      }
+      checkUpdateBtn.addEventListener('click', async () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdates === 'function') {
+          window.AndroidBridge.checkForUpdates();
+          return;
+        }
+        const orig = checkUpdateBtn.textContent;
+        checkUpdateBtn.textContent = 'Checking...';
+        checkUpdateBtn.disabled = true;
+        try {
+          const res = await fetch('/api/check-update');
+          const info = await res.json();
+          if (info.update_available) {
+            if (confirm(`Update available: ${info.latest_version} (current v${info.current_version}).\n\nOpen GitHub release page to download?`)) {
+              window.open(info.release_url, '_blank');
+            }
+          } else {
+            alert(info.message || `You are running the latest version (v${info.current_version}).`);
+          }
+        } catch (err) {
+          alert('Unable to check for updates right now.');
+        } finally {
+          checkUpdateBtn.textContent = orig;
+          checkUpdateBtn.disabled = false;
+        }
+      });
+    }
+
+    // Initialize ping targets and quick chips (ping stays idle until user triggers it)
     syncTargetDropdowns();
     renderTargetChips();
     setActiveTarget('gateway');
-    performPing(true);
 
     // Start polling on load
     restartPolling();

@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         requestWifiPermissionsIfNeeded()
         webView.loadUrl("file:///android_asset/dashboard.html")
+        UpdateManager.checkForUpdates(this, silentIfUpToDate = true)
     }
 
     private fun requestWifiPermissionsIfNeeded() {
@@ -88,6 +89,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getGateway(): String {
             return telemetryEngine.getDefaultGateway() ?: ""
+        }
+
+        @JavascriptInterface
+        fun getAppVersion(): String {
+            return BuildConfig.VERSION_NAME
+        }
+
+        @JavascriptInterface
+        fun checkForUpdates() {
+            UpdateManager.checkForUpdates(this@MainActivity, silentIfUpToDate = false)
         }
     }
 

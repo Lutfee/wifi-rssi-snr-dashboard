@@ -341,6 +341,33 @@ There is 1 interface on the system:
             self.assertFalse(res_bad.get_json()["valid"])
             self.assertIn("error", res_bad.get_json())
 
+    # -------------------------------------------------------------------------
+    # UAT-12: Manual-Only Ping Startup & Non-Technical Wi-Fi Insights Section
+    # -------------------------------------------------------------------------
+    def test_uat_12_no_autoping_and_nontech_insights_panel(self):
+        """UAT-12: Verify ping is disabled by default on startup and non-technical insights UI is present."""
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        html = res.get_data(as_text=True)
+
+        # Ping must NOT auto-start
+        self.assertIn("let autoPingActive = false;", html)
+        self.assertNotIn('id="autoPingToggle" checked', html)
+
+        # Non-technical insights panel & readiness elements
+        for elem in [
+            'id="insightsPanel"',
+            'id="healthScoreValue"',
+            'id="healthGradeBadge"',
+            'id="healthHeadline"',
+            'id="activityReadinessGrid"',
+            'id="insightsSummaryList"',
+            'id="insightsActionList"',
+            'id="copyTeamSummaryBtn"',
+            "function updateWifiInsights(",
+        ]:
+            self.assertIn(elem, html)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
