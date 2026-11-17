@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 object PingEngine {
 
-    private val HOST_REGEX = Regex("^[a-zA-Z0-9.\\-_]{1,255}$")
+    private val HOST_REGEX = Regex("^[a-zA-Z0-9][a-zA-Z0-9.\\-_]{0,254}$")
     private val TIME_REGEX = Regex("time[=<]([0-9.]+)\\s*ms", RegexOption.IGNORE_CASE)
     private val BYTES_REGEX = Regex("([0-9]+)\\s+bytes\\s+from", RegexOption.IGNORE_CASE)
     private val TTL_REGEX = Regex("ttl=([0-9]+)", RegexOption.IGNORE_CASE)

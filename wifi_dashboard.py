@@ -25,6 +25,17 @@ APP_VERSION = "1.1.0"
 GITHUB_REPO = "Lutfee/wifi-rssi-snr-dashboard"
 
 
+@app.after_request
+def add_security_headers(response):
+    """Apply defensive HTTP security headers on all local responses."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 # ============================================================================
 # Windows Native Wi-Fi API (wlanapi.dll) Structures & Constants
 # ============================================================================
@@ -1099,7 +1110,7 @@ def query_netsh_fallback(custom_noise_floor: Optional[float] = None) -> Optional
     }
 
 
-PING_HOST_RE = re.compile(r"^[a-zA-Z0-9.\-_]{1,255}$")
+PING_HOST_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.\-_]{0,254}$")
 
 
 def get_default_gateway() -> Optional[str]:
@@ -2376,8 +2387,10 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     let autoPingActive = false;
     let customPingTargets = [];
     try {
-      customPingTargets = JSON.parse(localStorage.getItem('wifi_ping_custom_ips') || '[]');
-      if (!Array.isArray(customPingTargets)) customPingTargets = [];
+      const parsedTargets = JSON.parse(localStorage.getItem('wifi_ping_custom_ips') || '[]');
+      customPingTargets = Array.isArray(parsedTargets)
+        ? parsedTargets.filter(t => typeof t === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9.\-_]{0,254}$/.test(t))
+        : [];
     } catch (e) {
       customPingTargets = [];
     }
@@ -2726,14 +2739,14 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       let html = '';
       standardChips.forEach(c => {
         const isActive = activePingTarget.toLowerCase() === c.id.toLowerCase();
-        html += `<button type="button" class="chip-btn ${isActive ? 'active' : ''}" onclick="selectTargetChip('${c.id}')">${escapeHtml(c.label)}</button>`;
+        html += `<button type="button" class="chip-btn ${isActive ? 'active' : ''}" data-target="${escapeHtml(c.id)}" onclick="selectTargetChip(this.dataset.target)">${escapeHtml(c.label)}</button>`;
       });
 
       customPingTargets.forEach(ip => {
         const isActive = activePingTarget.toLowerCase() === ip.toLowerCase();
-        html += `<span class="chip-btn ${isActive ? 'active' : ''}" style="cursor: pointer;" onclick="selectTargetChip('${escapeHtml(ip)}')">
+        html += `<span class="chip-btn ${isActive ? 'active' : ''}" style="cursor: pointer;" data-target="${escapeHtml(ip)}" onclick="selectTargetChip(this.dataset.target)">
           ${escapeHtml(ip)}
-          <span class="chip-remove" title="Remove custom IP" onclick="event.stopPropagation(); removeCustomTarget('${escapeHtml(ip)}')">&times;</span>
+          <span class="chip-remove" title="Remove custom IP" data-target="${escapeHtml(ip)}" onclick="event.stopPropagation(); removeCustomTarget(this.dataset.target)">&times;</span>
         </span>`;
       });
 
@@ -3133,8 +3146,8 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
           apBody.innerHTML = data.nearby_aps.map(ap => `
             <tr class="${ap.is_connected ? 'active-ap' : ''}">
               <td>${escapeHtml(ap.ssid)} ${ap.is_connected ? '<span class="badge badge-good" style="margin-left:4px;">Connected</span>' : (ap.co_channel ? '<span class="badge badge-fair" style="margin-left:4px;">Co-Ch</span>' : '')}</td>
-              <td style="font-family: monospace; color: var(--accent-cyan); cursor: pointer;" title="Click to inspect in MAC Checker" onclick="inspectMac('${escapeHtml(ap.bssid)}')">${escapeHtml(ap.bssid)}</td>
-              <td><span class="badge badge-good" style="font-size: 0.72rem; cursor: pointer;" title="Click to inspect in MAC Checker" onclick="inspectMac('${escapeHtml(ap.bssid)}')">${escapeHtml(ap.vendor || 'Unknown')}</span></td>
+              <td style="font-family: monospace; color: var(--accent-cyan); cursor: pointer;" title="Click to inspect in MAC Checker" data-mac="${escapeHtml(ap.bssid)}" onclick="inspectMac(this.dataset.mac)">${escapeHtml(ap.bssid)}</td>
+              <td><span class="badge badge-good" style="font-size: 0.72rem; cursor: pointer;" title="Click to inspect in MAC Checker" data-mac="${escapeHtml(ap.bssid)}" onclick="inspectMac(this.dataset.mac)">${escapeHtml(ap.vendor || 'Unknown')}</span></td>
               <td>Ch ${Number(ap.channel) || 0} (${escapeHtml(ap.band)})</td>
               <td><strong>${Number(ap.rssi_dbm)} dBm</strong></td>
               <td>${Number(ap.snr_db)} dB</td>
@@ -3557,10 +3570,15 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         alert('No telemetry samples recorded yet.');
         return;
       }
+      const csvSafe = (v) => {
+        let s = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       const headers = ['Timestamp', 'SSID', 'BSSID', 'Channel', 'Band', 'RSSI_dBm', 'NoiseFloor_dBm', 'SNR_dB', 'SignalQuality_Pct', 'Ping_ms', 'Ping_Target', 'Rx_Mbps', 'Tx_Mbps'];
       const rows = historyData.map(d => [
         d.timestamp,
-        `"${String(d.ssid || '').replace(/"/g, '""')}"`,
+        csvSafe(d.ssid),
         d.bssid,
         d.channel,
         d.band,
@@ -3569,7 +3587,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         d.snr_db,
         d.signal_quality,
         (d.ping_ms !== null && d.ping_ms !== undefined) ? d.ping_ms : (d.ping_status || ''),
-        `"${String(d.ping_target || '').replace(/"/g, '""')}"`,
+        csvSafe(d.ping_target),
         d.rx_rate_mbps,
         d.tx_rate_mbps
       ].join(','));

@@ -154,6 +154,10 @@ object UpdateManager {
                     readTimeout = 30000
                     setRequestProperty("User-Agent", "WiFiDashboard-Android/${BuildConfig.VERSION_NAME}")
                 }
+                conn.connect()
+                if (!conn.url.protocol.equals("https", ignoreCase = true)) {
+                    throw SecurityException("Blocked non-HTTPS update redirect.")
+                }
 
                 BufferedInputStream(conn.inputStream).use { input ->
                     FileOutputStream(apkFile).use { output ->

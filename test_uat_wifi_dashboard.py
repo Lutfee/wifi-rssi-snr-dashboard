@@ -455,6 +455,36 @@ There is 1 interface on the system:
         with open(os.path.join(base_dir, "android_app", "app", "src", "main", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
             self.assertIn('android:icon="@mipmap/ic_launcher"', f.read())
 
+    # -------------------------------------------------------------------------
+    # UAT-16: Deep Security Audit (Argument Injection, Headers, CSV Formula)
+    # -------------------------------------------------------------------------
+    def test_uat_16_deep_security_hardening(self):
+        """UAT-16: Verify argument injection prevention, HTTP security headers, and CSV formula protection."""
+        # 1. Argument injection (leading '-') must be rejected
+        for arg_target in ["-t", "-n", "-i", "--help", ".hidden"]:
+            res = self.client.get("/api/ping", query_string={"target": arg_target})
+            self.assertEqual(res.status_code, 200)
+            data = res.get_json()
+            self.assertFalse(data["success"])
+            self.assertEqual(data["status"], "invalid_target")
+
+        # 2. HTTP security headers on / and /api/*
+        res_ui = self.client.get("/")
+        self.assertEqual(res_ui.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(res_ui.headers.get("X-Frame-Options"), "DENY")
+        self.assertEqual(res_ui.headers.get("Referrer-Policy"), "no-referrer")
+        self.assertIn("csvSafe", res_ui.get_data(as_text=True))
+
+        res_api = self.client.get("/api/gateway")
+        self.assertEqual(res_api.headers.get("Cache-Control"), "no-store")
+
+        # 3. Android PingEngine & UpdateManager hardening
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "PingEngine.kt"), "r", encoding="utf-8") as f:
+            self.assertIn("^[a-zA-Z0-9][a-zA-Z0-9.", f.read())
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "UpdateManager.kt"), "r", encoding="utf-8") as f:
+            self.assertIn("Blocked non-HTTPS update redirect", f.read())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
