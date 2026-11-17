@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+.venv/
+venv/
+android_app/.gradle/
+android_app/local.properties
+android_app/app/build/
+android_app/.idea/
+*.iml
