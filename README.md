@@ -41,17 +41,20 @@ A real-time Wi-Fi diagnostics, Signal-to-Noise Ratio (SNR) monitor, Ping latency
 
 ## Quick Start
 
-### 1. Windows (Python)
+### 1. Windows Tech Support (Standalone `.exe` — No Python Required)
+Download [`dist/WiFi_Dashboard.exe`](dist/WiFi_Dashboard.exe) and double-click it on any Windows 10/11 PC. It starts the local server and opens `http://127.0.0.1:5000` automatically.
+
+### 2. Windows (From Python Source)
 ```bash
 pip install flask
 python wifi_dashboard.py
 ```
 Then open `http://127.0.0.1:5000` in your browser.
 
-### 2. Android APK
+### 3. Android APK
 Download `dist/android/app-debug.apk` from this repository (or from GitHub Actions artifacts / Releases) and install it on Android 8.0+ (API 26+). Grant **Location / Nearby Wi-Fi Devices** permission when prompted so Android can read live Wi-Fi RSSI and nearby APs.
 
-### 3. Run Automated UAT Tests
+### 4. Run Automated UAT Tests
 ```bash
 python -m unittest test_uat_wifi_dashboard.py
 ```
