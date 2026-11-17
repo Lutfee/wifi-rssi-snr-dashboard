@@ -368,6 +368,61 @@ There is 1 interface on the system:
         ]:
             self.assertIn(elem, html)
 
+    # -------------------------------------------------------------------------
+    # UAT-13: OTA Update Checker Endpoint & Button
+    # -------------------------------------------------------------------------
+    def test_uat_13_update_checker_api_and_ui(self):
+        """UAT-13: Verify /api/check-update returns structured version JSON and UI button exists."""
+        res_ui = self.client.get("/")
+        self.assertIn('id="checkUpdateBtn"', res_ui.get_data(as_text=True))
+
+        with patch("urllib.request.urlopen", side_effect=OSError("Offline test")):
+            res = self.client.get("/api/check-update")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertEqual(data["current_version"], wd.APP_VERSION)
+        self.assertFalse(data["update_available"])
+        self.assertIn("message", data)
+
+    # -------------------------------------------------------------------------
+    # UAT-14: Security & Privacy Hardening Verification
+    # -------------------------------------------------------------------------
+    def test_uat_14_security_and_privacy_hardening(self):
+        """UAT-14: Verify zero personal/sensitive data in codebase and Android security hardening."""
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+
+        # 1. Check no sensitive/personal patterns in tracked source files
+        sensitive_patterns = ["LutfeeJASNI", "gmail.com", "Personal Budget", "10.6.50."]
+        files_to_check = [
+            os.path.join(base_dir, "wifi_dashboard.py"),
+            os.path.join(base_dir, "README.md"),
+            os.path.join(base_dir, "android_app", "app", "src", "main", "AndroidManifest.xml"),
+            os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "MainActivity.kt"),
+            os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "UpdateManager.kt"),
+        ]
+        for fpath in files_to_check:
+            with open(fpath, "r", encoding="utf-8") as f:
+                content = f.read()
+            for pat in sensitive_patterns:
+                self.assertNotIn(pat.lower(), content.lower(), f"Sensitive pattern '{pat}' found in {fpath}")
+
+        # 2. Verify AndroidManifest.xml security flags
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
+            manifest = f.read()
+        self.assertIn('android:allowBackup="false"', manifest)
+        self.assertIn('android:usesCleartextTraffic="false"', manifest)
+
+        # 3. Verify MainActivity.kt restricts WebView navigation
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "MainActivity.kt"), "r", encoding="utf-8") as f:
+            main_kt = f.read()
+        self.assertIn("shouldOverrideUrlLoading", main_kt)
+        self.assertIn("file:///android_asset/", main_kt)
+
+        # 4. Verify UpdateManager.kt enforces HTTPS GitHub download URLs
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "UpdateManager.kt"), "r", encoding="utf-8") as f:
+            upd_kt = f.read()
+        self.assertIn("https://github.com/", upd_kt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -116,6 +116,14 @@ object UpdateManager {
     }
 
     private fun downloadAndInstallApk(activity: Activity, apkUrl: String, versionTag: String) {
+        if (!apkUrl.startsWith("https://github.com/") &&
+            !apkUrl.startsWith("https://objects.githubusercontent.com/") &&
+            !apkUrl.startsWith("https://release-assets.githubusercontent.com/")
+        ) {
+            Toast.makeText(activity, "Blocked untrusted update URL.", Toast.LENGTH_LONG).show()
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
             AlertDialog.Builder(activity)
                 .setTitle("Allow App Installs")
