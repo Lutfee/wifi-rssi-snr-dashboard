@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Indigo Wi-Fi Arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,49 C40.5,32.5 67.5,32.5 84,49"
+        android:strokeWidth="6.5"
+        android:strokeColor="#6366F1"
+        android:strokeLineCap="round" />
+    <!-- Middle Cyan Wi-Fi Arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,59 C45,48 63,48 74,59"
+        android:strokeWidth="6.5"
+        android:strokeColor="#06B6D4"
+        android:strokeLineCap="round" />
+    <!-- Inner Emerald Wi-Fi Arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M44,69 C49.5,63.5 58.5,63.5 64,69"
+        android:strokeWidth="6.5"
+        android:strokeColor="#10B981"
+        android:strokeLineCap="round" />
+    <!-- Center Signal Dot -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,75 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

@@ -423,6 +423,38 @@ There is 1 interface on the system:
             upd_kt = f.read()
         self.assertIn("https://github.com/", upd_kt)
 
+    # -------------------------------------------------------------------------
+    # UAT-15: Settings Page (Dark/White Theme, Accent Color, OTA) & App Icons
+    # -------------------------------------------------------------------------
+    def test_uat_15_settings_theme_and_icons(self):
+        """UAT-15: Verify Settings modal, Dark/White theme CSS, accent picker, and Windows/Android icons."""
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        html = res.get_data(as_text=True)
+
+        for elem in [
+            'rel="icon"',
+            'id="settingsBtn"',
+            'id="settingsModal"',
+            'id="themeDarkBtn"',
+            'id="themeLightBtn"',
+            'id="accentColorPicker"',
+            '[data-theme="light"]',
+            "function applyThemeMode(",
+            "function applyAccentColor(",
+        ]:
+            self.assertIn(elem, html)
+
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        self.assertTrue(os.path.isfile(os.path.join(base_dir, "wifi_dashboard.ico")))
+
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "res", "values", "strings.xml"), "r", encoding="utf-8") as f:
+            self.assertIn("WiFi Dashboard", f.read())
+        with open(os.path.join(base_dir, "android_app", "app", "build.gradle.kts"), "r", encoding="utf-8") as f:
+            self.assertIn("WiFi_Dashboard", f.read())
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
+            self.assertIn('android:icon="@mipmap/ic_launcher"', f.read())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -13,6 +13,7 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "1.1.0"
+        setProperty("archivesBaseName", "WiFi_Dashboard")
     }
 
     buildFeatures {

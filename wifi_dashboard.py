@@ -1376,22 +1376,40 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wi-Fi RSSI &amp; SNR Live Dashboard</title>
+  <title>WiFi Dashboard &mdash; RSSI, SNR &amp; Network Diagnostics</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M14 29c10-10 26-10 36 0' stroke='%236366f1' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M21 36c6-6 16-6 22 0' stroke='%2306b6d4' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M27 43c3-3 7-3 10 0' stroke='%2310b981' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='48' r='3.5' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg-primary: #0b0f19;
       --bg-card: #131b2e;
       --bg-card-hover: #18233c;
+      --bg-surface: rgba(11, 15, 25, 0.72);
+      --bg-input: #0b0f19;
+      --bg-btn: #1e293b;
+      --bg-topbar: linear-gradient(135deg, #131b2e 0%, #192540 100%);
       --border-color: #23304f;
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
+      --accent-primary: #6366f1;
       --accent-cyan: #06b6d4;
       --accent-indigo: #6366f1;
       --accent-emerald: #10b981;
       --accent-amber: #f59e0b;
       --accent-rose: #f43f5e;
       --accent-purple: #a855f7;
+    }
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-surface: #f1f5f9;
+      --bg-input: #ffffff;
+      --bg-btn: #e2e8f0;
+      --bg-topbar: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+      --border-color: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -1409,11 +1427,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       align-items: center;
       gap: 16px;
       padding: 18px 22px;
-      background: linear-gradient(135deg, #131b2e 0%, #192540 100%);
+      background: var(--bg-topbar);
       border: 1px solid var(--border-color);
       border-radius: 14px;
       margin-bottom: 20px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
     }
     .brand-title {
       display: flex;
@@ -1461,7 +1479,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       display: flex;
       align-items: center;
       gap: 8px;
-      background: rgba(11, 15, 25, 0.65);
+      background: var(--bg-surface);
       padding: 6px 12px;
       border-radius: 8px;
       border: 1px solid var(--border-color);
@@ -1469,7 +1487,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       color: var(--text-secondary);
     }
     select, input[type="number"], input[type="text"] {
-      background: #0b0f19;
+      background: var(--bg-input);
       color: var(--text-primary);
       border: 1px solid var(--border-color);
       border-radius: 6px;
@@ -1478,7 +1496,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       outline: none;
     }
     button.btn {
-      background: #1e293b;
+      background: var(--bg-btn);
       color: var(--text-primary);
       border: 1px solid var(--border-color);
       border-radius: 8px;
@@ -1489,15 +1507,73 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       transition: all 0.15s ease;
     }
     button.btn:hover {
-      background: #334155;
-      border-color: #475569;
+      filter: brightness(1.1);
+      border-color: var(--accent-primary);
     }
     button.btn-primary {
-      background: var(--accent-indigo);
-      border-color: var(--accent-indigo);
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
     }
     button.btn-primary:hover {
-      background: #4f46e5;
+      filter: brightness(0.92);
+    }
+    /* Settings Modal & Theme Swatches */
+    .settings-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .settings-modal-backdrop.open {
+      display: flex;
+    }
+    .settings-modal {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .swatch-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .swatch-btn:hover { transform: scale(1.1); }
+    .swatch-btn.active { border-color: var(--text-primary); transform: scale(1.12); }
+    [data-theme="light"] #insightsPanel {
+      background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%) !important;
+      border-color: #cbd5e1 !important;
+    }
+    [data-theme="light"] #insightsPanel [style*="rgba(11, 15, 25"] {
+      background: rgba(241, 245, 249, 0.9) !important;
+    }
+    [data-theme="light"] #insightsPanel [style*="#cbd5e1"],
+    [data-theme="light"] #insightsPanel [style*="#e2e8f0"] {
+      color: #1e293b !important;
+    }
+    [data-theme="light"] #macResultContainer {
+      background: #f1f5f9 !important;
+    }
+    [data-theme="light"] .meter-bar-bg {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+    [data-theme="light"] .chip-btn {
+      background: #e2e8f0;
+      color: #334155;
     }
     button.btn-amber {
       background: rgba(245, 158, 11, 0.2);
@@ -1802,7 +1878,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <button id="pauseBtn" class="btn">Pause</button>
       <button id="clearBtn" class="btn">Clear</button>
       <button id="exportBtn" class="btn btn-primary">Export CSV</button>
-      <button id="checkUpdateBtn" class="btn" title="Check GitHub Releases for a newer version">v1.1.0 &middot; Update</button>
+      <button id="settingsBtn" class="btn" title="Appearance, Theme Colors &amp; OTA Updates">&#9881;&#65039; Settings</button>
     </div>
   </div>
 
@@ -2232,6 +2308,56 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <!-- Analysis Detail Description -->
       <div id="macResNotes" style="font-size: 0.81rem; color: #94a3b8; line-height: 1.5; padding: 8px 12px; background: rgba(30, 41, 59, 0.4); border-radius: 6px; border-left: 3px solid var(--accent-indigo);">
         --
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Theme Mode, Accent Color & OTA Updates) -->
+  <div id="settingsModal" class="settings-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="settings-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <div>
+          <h2 id="settingsModalTitle" style="font-size: 1.15rem; font-weight: 700;">&#9881;&#65039; App Settings</h2>
+          <div style="font-size: 0.78rem; color: var(--text-secondary);">Customize appearance and check for OTA updates</div>
+        </div>
+        <button id="closeSettingsBtn" class="btn" style="padding: 4px 10px;">&times;</button>
+      </div>
+
+      <!-- Theme Mode: Dark / White -->
+      <div style="margin-bottom: 18px;">
+        <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px;">Display Theme</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <button type="button" id="themeDarkBtn" class="btn" style="padding: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;">&#127769; Dark Mode</button>
+          <button type="button" id="themeLightBtn" class="btn" style="padding: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;">&#9728;&#65039; White Mode</button>
+        </div>
+      </div>
+
+      <!-- Accent Theme Color -->
+      <div style="margin-bottom: 18px;">
+        <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px;">Theme Accent Color</div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+          <button type="button" class="swatch-btn" data-color="#6366f1" style="background: #6366f1;" title="Indigo"></button>
+          <button type="button" class="swatch-btn" data-color="#06b6d4" style="background: #06b6d4;" title="Cyan"></button>
+          <button type="button" class="swatch-btn" data-color="#10b981" style="background: #10b981;" title="Emerald"></button>
+          <button type="button" class="swatch-btn" data-color="#f59e0b" style="background: #f59e0b;" title="Amber"></button>
+          <button type="button" class="swatch-btn" data-color="#f43f5e" style="background: #f43f5e;" title="Rose"></button>
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); margin-left: 4px; cursor: pointer;">
+            Custom:
+            <input type="color" id="accentColorPicker" value="#6366f1" style="width: 34px; height: 28px; border: 1px solid var(--border-color); border-radius: 6px; padding: 0; background: none; cursor: pointer;" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Software & OTA Updates -->
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 700;">Software &amp; OTA Updates</div>
+            <div id="settingsVersionLabel" style="font-size: 0.76rem; color: var(--text-secondary);">Current version: v1.1.0</div>
+          </div>
+          <button type="button" id="checkUpdateBtn" class="btn btn-primary" style="font-size: 0.8rem;">Check for Updates</button>
+        </div>
+        <div id="settingsUpdateStatus" style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 8px; display: none;"></div>
       </div>
     </div>
   </div>
@@ -3456,33 +3582,131 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       document.body.removeChild(link);
     });
 
+    // Settings Modal, Theme Mode (Dark / White) & Accent Color
+    function applyThemeMode(mode) {
+      const isLight = mode === 'light';
+      if (isLight) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      const darkBtn = document.getElementById('themeDarkBtn');
+      const lightBtn = document.getElementById('themeLightBtn');
+      if (darkBtn) darkBtn.className = isLight ? 'btn' : 'btn btn-primary';
+      if (lightBtn) lightBtn.className = isLight ? 'btn btn-primary' : 'btn';
+
+      if (timeSeriesChart) {
+        const textCol = isLight ? '#334155' : '#cbd5e1';
+        const gridCol = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.1)';
+        timeSeriesChart.options.plugins.legend.labels.color = textCol;
+        timeSeriesChart.options.scales.x.ticks.color = isLight ? '#475569' : '#94a3b8';
+        timeSeriesChart.options.scales.x.grid.color = gridCol;
+        timeSeriesChart.options.scales.yRssi.grid.color = gridCol;
+        timeSeriesChart.update('none');
+      }
+      if (apBarChart) {
+        const textCol = isLight ? '#1e293b' : '#e2e8f0';
+        const gridCol = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.1)';
+        apBarChart.options.scales.x.ticks.color = isLight ? '#475569' : '#94a3b8';
+        apBarChart.options.scales.x.grid.color = gridCol;
+        apBarChart.options.scales.y.ticks.color = textCol;
+        apBarChart.update('none');
+      }
+      try { localStorage.setItem('wifi_theme_mode', isLight ? 'light' : 'dark'); } catch (e) {}
+    }
+
+    function applyAccentColor(hex) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+      document.documentElement.style.setProperty('--accent-primary', hex);
+      document.documentElement.style.setProperty('--accent-indigo', hex);
+      const picker = document.getElementById('accentColorPicker');
+      if (picker) picker.value = hex;
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', (btn.getAttribute('data-color') || '').toLowerCase() === hex.toLowerCase());
+      });
+      try { localStorage.setItem('wifi_accent_color', hex); } catch (e) {}
+    }
+
+    (function initAppearance() {
+      let savedMode = 'dark';
+      let savedAccent = '#6366f1';
+      try {
+        savedMode = localStorage.getItem('wifi_theme_mode') || 'dark';
+        savedAccent = localStorage.getItem('wifi_accent_color') || '#6366f1';
+      } catch (e) {}
+      applyThemeMode(savedMode);
+      applyAccentColor(savedAccent);
+    })();
+
+    const settingsModal = document.getElementById('settingsModal');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    if (settingsBtn && settingsModal) {
+      settingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+    }
+    if (closeSettingsBtn && settingsModal) {
+      closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
+    }
+    if (settingsModal) {
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+      });
+    }
+    const themeDarkBtn = document.getElementById('themeDarkBtn');
+    const themeLightBtn = document.getElementById('themeLightBtn');
+    if (themeDarkBtn) themeDarkBtn.addEventListener('click', () => applyThemeMode('dark'));
+    if (themeLightBtn) themeLightBtn.addEventListener('click', () => applyThemeMode('light'));
+
+    document.querySelectorAll('.swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyAccentColor(btn.getAttribute('data-color')));
+    });
+    const accentColorPicker = document.getElementById('accentColorPicker');
+    if (accentColorPicker) {
+      accentColorPicker.addEventListener('input', (e) => applyAccentColor(e.target.value));
+    }
+
     const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    const settingsVersionLabel = document.getElementById('settingsVersionLabel');
+    const settingsUpdateStatus = document.getElementById('settingsUpdateStatus');
     if (checkUpdateBtn) {
       if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersion === 'function') {
         try {
-          checkUpdateBtn.textContent = `v${window.AndroidBridge.getAppVersion()} · Update`;
+          const ver = window.AndroidBridge.getAppVersion();
+          if (settingsVersionLabel) settingsVersionLabel.textContent = `Current version: v${ver} (Android)`;
         } catch (e) {}
       }
       checkUpdateBtn.addEventListener('click', async () => {
         if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdates === 'function') {
+          if (settingsUpdateStatus) {
+            settingsUpdateStatus.style.display = 'block';
+            settingsUpdateStatus.textContent = 'Checking GitHub Releases for OTA update...';
+          }
           window.AndroidBridge.checkForUpdates();
           return;
         }
         const orig = checkUpdateBtn.textContent;
         checkUpdateBtn.textContent = 'Checking...';
         checkUpdateBtn.disabled = true;
+        if (settingsUpdateStatus) {
+          settingsUpdateStatus.style.display = 'block';
+          settingsUpdateStatus.textContent = 'Contacting GitHub Releases...';
+        }
         try {
           const res = await fetch('/api/check-update');
           const info = await res.json();
           if (info.update_available) {
-            if (confirm(`Update available: ${info.latest_version} (current v${info.current_version}).\n\nOpen GitHub release page to download?`)) {
-              window.open(info.release_url, '_blank');
+            if (settingsUpdateStatus) {
+              settingsUpdateStatus.innerHTML = `<span style="color: var(--accent-emerald); font-weight: 600;">New version ${escapeHtml(info.latest_version)} available!</span> <a href="${escapeHtml(info.release_url)}" target="_blank" style="color: var(--accent-cyan);">Open Release</a>`;
             }
           } else {
-            alert(info.message || `You are running the latest version (v${info.current_version}).`);
+            if (settingsUpdateStatus) {
+              settingsUpdateStatus.textContent = info.message || `You are running the latest version (v${info.current_version}).`;
+            }
           }
         } catch (err) {
-          alert('Unable to check for updates right now.');
+          if (settingsUpdateStatus) {
+            settingsUpdateStatus.textContent = 'Unable to check for updates right now (offline or unreachable).';
+          }
         } finally {
           checkUpdateBtn.textContent = orig;
           checkUpdateBtn.disabled = false;
