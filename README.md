@@ -54,7 +54,10 @@ Then open `http://127.0.0.1:5000` in your browser.
 ### 3. Android APK
 Download [`dist/android/WiFi_Dashboard.apk`](dist/android/WiFi_Dashboard.apk) from this repository (or from GitHub Actions artifacts / Releases) and install it on Android 8.0+ (API 26+). Grant **Location / Nearby Wi-Fi Devices** permission when prompted so Android can read live Wi-Fi RSSI and nearby APs.
 
-### 4. Run Automated UAT Tests
+### 4. iOS IPA (iPhone / iPad)
+Download [`dist/ios/WiFi_Dashboard.ipa`](dist/ios/WiFi_Dashboard.ipa) (built automatically on GitHub Actions `macos-latest` from [`ios_app/`](ios_app/README.md)) and sideload it onto your iPhone using **[Sideloadly](https://sideloadly.io/)** or **[AltStore](https://altstore.io/)** on Windows with your Apple ID.
+
+### 5. Run Automated UAT Tests
 ```bash
 python -m unittest test_uat_wifi_dashboard.py
 ```

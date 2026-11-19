@@ -1,0 +1,30 @@
+name: WiFiDashboard
+options:
+  bundleIdPrefix: com.wifidashboard
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  WiFiDashboard:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "dashboard.html"
+      - path: Sources/dashboard.html
+        buildPhase: resources
+    info:
+      path: Sources/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wifidashboard.ios
+        PRODUCT_NAME: WiFiDashboard
+        INFOPLIST_FILE: Sources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
