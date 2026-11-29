@@ -485,6 +485,37 @@ There is 1 interface on the system:
         with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "UpdateManager.kt"), "r", encoding="utf-8") as f:
             self.assertIn("Blocked non-HTTPS update redirect", f.read())
 
+    # -------------------------------------------------------------------------
+    # UAT-17: On-Demand Internet & Wi-Fi Speed Test Panel & Endpoint
+    # -------------------------------------------------------------------------
+    def test_uat_17_speedtest_panel_and_api(self):
+        """UAT-17: Verify Speed Test UI panel is present/idle and /api/speedtest returns throughput metrics."""
+        res_ui = self.client.get("/")
+        self.assertEqual(res_ui.status_code, 200)
+        html = res_ui.get_data(as_text=True)
+
+        for elem in [
+            'id="speedTestPanel"',
+            'id="runSpeedTestBtn"',
+            'id="stDownloadVal"',
+            'id="stUploadVal"',
+            'id="stLatencyVal"',
+            'id="stJitterVal"',
+            'id="stBottleneckText"',
+            "let isRunningSpeedTest = false;",
+            "async function runSpeedTest()",
+        ]:
+            self.assertIn(elem, html)
+
+        res = self.client.get("/api/speedtest?simulate=1")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertTrue(data["success"])
+        self.assertGreater(data["download_mbps"], 0)
+        self.assertGreater(data["upload_mbps"], 0)
+        self.assertGreater(data["latency_ms"], 0)
+        self.assertGreater(data["jitter_ms"], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

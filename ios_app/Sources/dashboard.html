@@ -817,6 +817,65 @@
     </div>
   </div>
 
+  <!-- Internet & Wi-Fi Speed Test Panel (Manual On-Demand) -->
+  <div id="speedTestPanel" class="panel-card" style="margin-top: 20px;">
+    <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+      <div>
+        <div class="panel-title" style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.15rem;">&#9889;</span>
+          Internet &amp; Wi-Fi Throughput Speed Test
+          <span id="stGradeBadge" class="badge badge-good">Idle</span>
+        </div>
+        <div id="stStatusLabel" class="panel-subtitle">Click "Run Speed Test" to measure live Download, Upload, Latency &amp; Wi-Fi vs. ISP bottleneck</div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="runSpeedTestBtn" class="btn btn-primary" style="padding: 7px 16px;">&#128640; Run Speed Test</button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="meter-bar-bg" style="height: 7px; margin-bottom: 14px;">
+      <div id="stProgressBar" class="meter-bar-fill" style="width: 0%; background: var(--accent-cyan);"></div>
+    </div>
+
+    <!-- Speed Test Metrics Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px;">
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">Download Speed</div>
+        <div style="display: flex; align-items: baseline; gap: 6px; margin: 6px 0;">
+          <span id="stDownloadVal" style="font-size: 2rem; font-weight: 800; color: var(--accent-cyan);">--</span>
+          <span style="font-size: 0.88rem; color: var(--text-secondary); font-weight: 600;">Mbps</span>
+        </div>
+        <div id="stDownloadSub" style="font-size: 0.75rem; color: var(--text-secondary);">Peak throughput</div>
+      </div>
+
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">Upload Speed</div>
+        <div style="display: flex; align-items: baseline; gap: 6px; margin: 6px 0;">
+          <span id="stUploadVal" style="font-size: 2rem; font-weight: 800; color: var(--accent-emerald);">--</span>
+          <span style="font-size: 0.88rem; color: var(--text-secondary); font-weight: 600;">Mbps</span>
+        </div>
+        <div id="stUploadSub" style="font-size: 0.75rem; color: var(--text-secondary);">Upstream throughput</div>
+      </div>
+
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">Unloaded Latency &amp; Jitter</div>
+        <div style="display: flex; align-items: baseline; gap: 6px; margin: 6px 0;">
+          <span id="stLatencyVal" style="font-size: 2rem; font-weight: 800; color: var(--accent-amber);">--</span>
+          <span style="font-size: 0.88rem; color: var(--text-secondary); font-weight: 600;">ms</span>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-secondary);">Jitter: <strong id="stJitterVal">--</strong></div>
+      </div>
+
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">Wi-Fi vs. ISP Bottleneck</div>
+        <div id="stBottleneckTitle" style="font-size: 0.96rem; font-weight: 700; color: var(--text-primary); margin: 6px 0 4px;">Not Tested Yet</div>
+        <div id="stBottleneckText" style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.4;">Run a test to compare your internet speed against your Wi-Fi link capacity.</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Real-Time Ping Console & Custom IP Monitor Panel -->
   <div class="panel-card" style="margin-top: 20px;">
     <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
@@ -2375,6 +2434,171 @@
           checkUpdateBtn.disabled = false;
         }
       });
+    }
+
+    // Internet & Wi-Fi Speed Test Engine (Manual On-Demand)
+    let isRunningSpeedTest = false;
+
+    async function runSpeedTest() {
+      if (isRunningSpeedTest) return;
+      isRunningSpeedTest = true;
+
+      const btn = document.getElementById('runSpeedTestBtn');
+      const statusEl = document.getElementById('stStatusLabel');
+      const progEl = document.getElementById('stProgressBar');
+      const gradeEl = document.getElementById('stGradeBadge');
+      const dlEl = document.getElementById('stDownloadVal');
+      const dlSubEl = document.getElementById('stDownloadSub');
+      const ulEl = document.getElementById('stUploadVal');
+      const ulSubEl = document.getElementById('stUploadSub');
+      const latEl = document.getElementById('stLatencyVal');
+      const jitEl = document.getElementById('stJitterVal');
+      const bnTitleEl = document.getElementById('stBottleneckTitle');
+      const bnTextEl = document.getElementById('stBottleneckText');
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Testing...'; }
+      if (gradeEl) { gradeEl.textContent = 'Running'; gradeEl.className = 'badge badge-fair'; }
+      if (progEl) progEl.style.width = '8%';
+
+      const sim = document.getElementById('simToggle') && document.getElementById('simToggle').checked;
+      let dlMbps = 0, ulMbps = 0, latMs = 0, jitterMs = 0, provider = 'Cloudflare Edge HTTPS';
+
+      try {
+        if (sim) {
+          provider = 'Simulated Speed Test (Demo Mode)';
+          if (statusEl) statusEl.textContent = 'Step 1/3: Measuring unloaded latency & jitter (Demo)...';
+          await new Promise(r => setTimeout(r, 350));
+          latMs = Math.round((11 + Math.random() * 8) * 10) / 10;
+          jitterMs = Math.round((1.2 + Math.random() * 2.1) * 10) / 10;
+          if (latEl) latEl.textContent = latMs.toFixed(1);
+          if (jitEl) jitEl.textContent = `±${jitterMs.toFixed(1)} ms`;
+          if (progEl) progEl.style.width = '35%';
+
+          if (statusEl) statusEl.textContent = 'Step 2/3: Measuring download throughput (Demo)...';
+          await new Promise(r => setTimeout(r, 450));
+          dlMbps = Math.round((185 + Math.random() * 95) * 10) / 10;
+          if (dlEl) dlEl.textContent = dlMbps.toFixed(1);
+          if (progEl) progEl.style.width = '72%';
+
+          if (statusEl) statusEl.textContent = 'Step 3/3: Measuring upload throughput (Demo)...';
+          await new Promise(r => setTimeout(r, 450));
+          ulMbps = Math.round((75 + Math.random() * 45) * 10) / 10;
+          if (ulEl) ulEl.textContent = ulMbps.toFixed(1);
+          if (progEl) progEl.style.width = '100%';
+        } else {
+          // 1. Latency & Jitter (4 samples against Cloudflare Edge)
+          if (statusEl) statusEl.textContent = 'Step 1/3: Measuring unloaded latency & jitter...';
+          const samples = [];
+          for (let i = 0; i < 4; i++) {
+            const t0 = performance.now();
+            await fetch(`https://speed.cloudflare.com/__down?bytes=0&r=${Date.now()}_${i}`, { cache: 'no-store', mode: 'cors' });
+            samples.push(performance.now() - t0);
+            if (progEl) progEl.style.width = `${10 + (i + 1) * 5}%`;
+          }
+          latMs = Math.min(...samples);
+          const avgLat = samples.reduce((a, b) => a + b, 0) / samples.length;
+          jitterMs = Math.sqrt(samples.reduce((a, b) => a + Math.pow(b - avgLat, 2), 0) / samples.length);
+          if (latEl) latEl.textContent = latMs.toFixed(1);
+          if (jitEl) jitEl.textContent = `±${jitterMs.toFixed(1)} ms`;
+
+          // 2. Download Speed (2 MB + 6 MB payloads)
+          if (statusEl) statusEl.textContent = 'Step 2/3: Measuring download throughput...';
+          const dlSizes = [2000000, 6000000];
+          let totalDlBytes = 0;
+          let totalDlSec = 0;
+          for (let i = 0; i < dlSizes.length; i++) {
+            const sz = dlSizes[i];
+            const t0 = performance.now();
+            const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${sz}&r=${Date.now()}_${i}`, { cache: 'no-store', mode: 'cors' });
+            const buf = await res.arrayBuffer();
+            const dt = (performance.now() - t0) / 1000.0;
+            totalDlBytes += buf.byteLength;
+            totalDlSec += dt;
+            dlMbps = ((totalDlBytes * 8) / 1e6) / Math.max(0.05, totalDlSec);
+            if (dlEl) dlEl.textContent = dlMbps.toFixed(1);
+            if (progEl) progEl.style.width = `${45 + (i + 1) * 15}%`;
+          }
+
+          // 3. Upload Speed (1.5 MB payload)
+          if (statusEl) statusEl.textContent = 'Step 3/3: Measuring upload throughput...';
+          const ulBytes = new Uint8Array(1500000);
+          const tUl0 = performance.now();
+          await fetch(`https://speed.cloudflare.com/__up?r=${Date.now()}`, {
+            method: 'POST',
+            body: ulBytes,
+            mode: 'cors',
+            cache: 'no-store'
+          });
+          const ulSec = (performance.now() - tUl0) / 1000.0;
+          ulMbps = ((ulBytes.byteLength * 8) / 1e6) / Math.max(0.05, ulSec);
+          if (ulEl) ulEl.textContent = ulMbps.toFixed(1);
+          if (progEl) progEl.style.width = '100%';
+        }
+      } catch (err) {
+        // Fallback to local backend /api/speedtest if browser CORS/network is restricted
+        try {
+          const fbRes = await fetch(`/api/speedtest?simulate=${sim ? '1' : '0'}`);
+          if (fbRes.ok) {
+            const fb = await fbRes.json();
+            dlMbps = Number(fb.download_mbps || 0);
+            ulMbps = Number(fb.upload_mbps || 0);
+            latMs = Number(fb.latency_ms || 0);
+            jitterMs = Number(fb.jitter_ms || 0);
+            provider = fb.provider || 'Backend Speed Probe';
+            if (dlEl) dlEl.textContent = dlMbps.toFixed(1);
+            if (ulEl) ulEl.textContent = ulMbps.toFixed(1);
+            if (latEl) latEl.textContent = latMs.toFixed(1);
+            if (jitEl) jitEl.textContent = `±${jitterMs.toFixed(1)} ms`;
+            if (progEl) progEl.style.width = '100%';
+          }
+        } catch (fbErr) {
+          if (statusEl) statusEl.textContent = 'Speed test could not reach speed test server (check internet connection or enable Demo Mode).';
+          if (gradeEl) { gradeEl.textContent = 'Offline'; gradeEl.className = 'badge badge-poor'; }
+          isRunningSpeedTest = false;
+          if (btn) { btn.disabled = false; btn.textContent = '🚀 Run Speed Test'; }
+          return;
+        }
+      }
+
+      // Classify Speed & Compare against Wi-Fi Link Speed
+      let grade = { label: 'Slow', cls: 'badge-poor' };
+      if (dlMbps >= 150) grade = { label: 'Ultra Fast', cls: 'badge-excellent' };
+      else if (dlMbps >= 50) grade = { label: 'Fast HD', cls: 'badge-good' };
+      else if (dlMbps >= 15) grade = { label: 'Moderate', cls: 'badge-fair' };
+
+      if (gradeEl) { gradeEl.textContent = grade.label; gradeEl.className = `badge ${grade.cls}`; }
+      if (dlSubEl) dlSubEl.textContent = `${(dlMbps / 8).toFixed(1)} MB/s download`;
+      if (ulSubEl) ulSubEl.textContent = `${(ulMbps / 8).toFixed(1)} MB/s upload`;
+
+      const latestWifi = historyData.length ? historyData[historyData.length - 1] : null;
+      const wifiRx = latestWifi ? Number(latestWifi.rx_rate_mbps || 0) : 0;
+      if (bnTitleEl && bnTextEl) {
+        if (wifiRx > 0 && dlMbps > 0) {
+          if (wifiRx < dlMbps * 1.25 || wifiRx < 50) {
+            bnTitleEl.textContent = 'Wi-Fi Signal Limiting Speed';
+            bnTitleEl.style.color = 'var(--accent-amber)';
+            bnTextEl.textContent = `Your Wi-Fi link speed (${wifiRx} Mbps) is close to your download speed (${dlMbps.toFixed(0)} Mbps). Moving closer to the router can boost speed.`;
+          } else {
+            bnTitleEl.textContent = 'Wi-Fi Link Healthy (ISP Bound)';
+            bnTitleEl.style.color = 'var(--accent-emerald)';
+            bnTextEl.textContent = `Your Wi-Fi link capacity (${wifiRx} Mbps) is much higher than your internet speed (${dlMbps.toFixed(0)} Mbps) — your Wi-Fi router is not the bottleneck.`;
+          }
+        } else {
+          bnTitleEl.textContent = `${grade.label} Connection`;
+          bnTextEl.textContent = `Measured ${dlMbps.toFixed(1)} Mbps down / ${ulMbps.toFixed(1)} Mbps up via ${provider}.`;
+        }
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Last tested at ${new Date().toTimeString().slice(0, 8)} via ${provider}`;
+      }
+      isRunningSpeedTest = false;
+      if (btn) { btn.disabled = false; btn.textContent = '🚀 Run Speed Test'; }
+    }
+
+    const runSpeedTestBtn = document.getElementById('runSpeedTestBtn');
+    if (runSpeedTestBtn) {
+      runSpeedTestBtn.addEventListener('click', runSpeedTest);
     }
 
     // Initialize ping targets and quick chips (ping stays idle until user triggers it)
