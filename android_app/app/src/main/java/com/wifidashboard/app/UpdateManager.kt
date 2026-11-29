@@ -1,23 +1,16 @@
 package com.wifidashboard.app
 
 import android.app.Activity
+import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
+import android.os.Environment
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.FileProvider
 import org.json.JSONObject
-import java.io.BufferedInputStream
-import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 
 object UpdateManager {
 
@@ -71,7 +64,7 @@ object UpdateManager {
                         promptUpdateDialog(
                             activity,
                             "v${BuildConfig.VERSION_NAME}",
-                            "You are on the latest version (v${BuildConfig.VERSION_NAME}).\n\nYou can also tap \"Reinstall Latest APK\" below to pull and install the newest build directly from GitHub inside the app.",
+                            "You are on the latest version (v${BuildConfig.VERSION_NAME}).\n\nYou can also tap \"Download Latest APK\" below to pull the newest build via Android Download Manager.",
                             apkUrl,
                             isUpToDate = true
                         )
@@ -115,7 +108,7 @@ object UpdateManager {
                     promptUpdateDialog(
                         activity,
                         "v${BuildConfig.VERSION_NAME}",
-                        "Current version: v${BuildConfig.VERSION_NAME}.\nTap \"Download & Install Latest\" to pull and install the latest APK directly inside the app.",
+                        "Current version: v${BuildConfig.VERSION_NAME}.\nTap \"Download Latest APK\" to download the latest APK via Android Download Manager.",
                         DIRECT_APK_URL,
                         isUpToDate = true
                     )
@@ -140,7 +133,7 @@ object UpdateManager {
         activity.runOnUiThread {
             if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
             val title = if (isUpToDate) "In-App Updater ($versionTag)" else "Update Available: $versionTag"
-            val btnLabel = if (isUpToDate) "Reinstall Latest APK" else "Download & Install Now"
+            val btnLabel = if (isUpToDate) "Download Latest APK" else "Download Update Now"
             AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setMessage(notes)
@@ -162,133 +155,42 @@ object UpdateManager {
             !apkUrl.startsWith("https://objects.githubusercontent.com/") &&
             !apkUrl.startsWith("https://release-assets.githubusercontent.com/")
         ) {
-            Toast.makeText(activity, "Blocked untrusted update URL.", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, "Blocked non-HTTPS update redirect or untrusted URL.", Toast.LENGTH_LONG).show()
             return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+        try {
+            // Use official Android system DownloadManager so we do not require REQUEST_INSTALL_PACKAGES
+            // (which triggers Google Play Protect heuristic warnings on self-signed APKs).
+            val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val cleanVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "")
+            val fileName = "WiFi_Dashboard_${cleanVer.ifBlank { "latest" }}.apk"
+            val request = DownloadManager.Request(Uri.parse("$apkUrl?t=${System.currentTimeMillis()}"))
+                .setTitle("Wi-Fi Dashboard Update ($versionTag)")
+                .setDescription("Tap notification when complete to install update")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+
+            dm.enqueue(request)
             activity.runOnUiThread {
-                AlertDialog.Builder(activity)
-                    .setTitle("Allow In-App Updates")
-                    .setMessage("Please enable \"Allow from this source\" for WiFi Dashboard once so it can install updates inside the app, then tap Update again.")
-                    .setPositiveButton("Open Settings") { _, _ ->
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:${activity.packageName}")
-                        )
-                        activity.startActivity(intent)
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }
-            return
-        }
-
-        var progressBar: ProgressBar? = null
-        var progressLabel: TextView? = null
-        var progressDialog: AlertDialog? = null
-
-        activity.runOnUiThread {
-            if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-            val container = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(56, 40, 56, 24)
-            }
-            val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
-                isIndeterminate = false
-                max = 100
-                progress = 0
-            }
-            val lbl = TextView(activity).apply {
-                text = "Connecting to GitHub..."
-                setPadding(0, 20, 0, 0)
-            }
-            container.addView(bar)
-            container.addView(lbl)
-            progressBar = bar
-            progressLabel = lbl
-            progressDialog = AlertDialog.Builder(activity)
-                .setTitle("Downloading Update ($versionTag)")
-                .setView(container)
-                .setCancelable(false)
-                .show()
-        }
-
-        Thread {
-            try {
-                val updatesDir = File(activity.cacheDir, "updates").apply { mkdirs() }
-                val apkFile = File(updatesDir, "WiFi_Dashboard_update.apk")
-                if (apkFile.exists()) apkFile.delete()
-
-                val conn = (URL("$apkUrl?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    useCaches = false
-                    setRequestProperty("User-Agent", "WiFiDashboard-Android/${BuildConfig.VERSION_NAME}")
-                }
-                conn.connect()
-                if (!conn.url.protocol.equals("https", ignoreCase = true)) {
-                    throw SecurityException("Blocked non-HTTPS update redirect.")
-                }
-                if (conn.responseCode !in 200..299) {
-                    throw IllegalStateException("Download returned HTTP ${conn.responseCode}.")
-                }
-
-                val totalBytes = conn.contentLengthLong
-                var downloadedBytes = 0L
-
-                BufferedInputStream(conn.inputStream).use { input ->
-                    FileOutputStream(apkFile).use { output ->
-                        val buffer = ByteArray(16384)
-                        var bytesRead: Int
-                        while (input.read(buffer).also { bytesRead = it } != -1) {
-                            output.write(buffer, 0, bytesRead)
-                            downloadedBytes += bytesRead
-                            val dlMb = String.format(Locale.US, "%.2f", downloadedBytes / 1048576.0)
-                            if (totalBytes > 0) {
-                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                val totMb = String.format(Locale.US, "%.2f", totalBytes / 1048576.0)
-                                activity.runOnUiThread {
-                                    progressBar?.progress = pct
-                                    progressLabel?.text = "Downloaded $dlMb MB / $totMb MB ($pct%)"
-                                }
-                            } else {
-                                activity.runOnUiThread {
-                                    progressBar?.isIndeterminate = true
-                                    progressLabel?.text = "Downloaded $dlMb MB..."
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (apkFile.length() < 100_000L) {
-                    throw IllegalStateException("Downloaded APK appears incomplete (${apkFile.length()} bytes).")
-                }
-
-                val apkUri = FileProvider.getUriForFile(
+                Toast.makeText(
                     activity,
-                    "${activity.packageName}.fileprovider",
-                    apkFile
-                )
-
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-
+                    "Downloading $fileName... Tap the download notification when finished to install.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        } catch (e: Exception) {
+            // Fallback to opening direct HTTPS download via system handler
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
+            } catch (_: Exception) {
                 activity.runOnUiThread {
-                    try { progressDialog?.dismiss() } catch (_: Exception) {}
-                    activity.startActivity(installIntent)
-                }
-            } catch (e: Exception) {
-                activity.runOnUiThread {
-                    try { progressDialog?.dismiss() } catch (_: Exception) {}
                     Toast.makeText(activity, "Update download failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
-        }.start()
+        }
     }
 }

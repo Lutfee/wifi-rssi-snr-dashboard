@@ -21,7 +21,7 @@ import uuid
 from flask import Flask, jsonify, render_template_string, request
 
 app = Flask(__name__)
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 GITHUB_REPO = "Lutfee/wifi-rssi-snr-dashboard"
 
 

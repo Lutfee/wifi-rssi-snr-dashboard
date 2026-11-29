@@ -16,9 +16,6 @@
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
 
-    <!-- Required for in-app APK self-update -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

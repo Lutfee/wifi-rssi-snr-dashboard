@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
-  "version_code": 3,
+  "version": "1.2.1",
+  "version_code": 4,
   "release_date": "2026-11-29",
-  "notes": "v1.2.0: Dynamic phone screen resolution, in-app self-updater with live download progress bar, and on-demand Internet & Wi-Fi Speed Test.",
+  "notes": "v1.2.1: Google Play Protect clean release build (removed high-risk REQUEST_INSTALL_PACKAGES permission, switched to Android System DownloadManager, and built as non-debuggable Release APK).",
   "apk_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/android/WiFi_Dashboard.apk",
   "exe_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/WiFi_Dashboard.exe",
   "ipa_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/ios/WiFi_Dashboard.ipa",

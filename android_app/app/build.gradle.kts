@@ -11,8 +11,8 @@ android {
         applicationId = "com.wifidashboard.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
         setProperty("archivesBaseName", "WiFi_Dashboard")
     }
 
@@ -20,9 +20,17 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        getByName("debug") {
+            // Consistent signing across debug and release so Play Protect doesn't flag debuggable=true
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
