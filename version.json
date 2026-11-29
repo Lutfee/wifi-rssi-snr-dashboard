@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "version_code": 3,
+  "release_date": "2026-11-29",
+  "notes": "v1.2.0: Dynamic phone screen resolution, in-app self-updater with live download progress bar, and on-demand Internet & Wi-Fi Speed Test.",
+  "apk_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/android/WiFi_Dashboard.apk",
+  "exe_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/WiFi_Dashboard.exe",
+  "ipa_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/dist/ios/WiFi_Dashboard.ipa",
+  "py_url": "https://raw.githubusercontent.com/Lutfee/wifi-rssi-snr-dashboard/main/wifi_dashboard.py"
+}

@@ -7,7 +7,7 @@ final class MainViewController: UIViewController, WKUIDelegate, WKNavigationDele
     private var webView: WKWebView!
     private let telemetryEngine = IosTelemetryEngine()
     private let locationManager = CLLocationManager()
-    private let appVersion = "1.1.0"
+    private let appVersion = "1.2.0"
     private let githubRepo = "Lutfee/wifi-rssi-snr-dashboard"
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -40,6 +40,9 @@ final class MainViewController: UIViewController, WKUIDelegate, WKNavigationDele
             return window.prompt(JSON.stringify({m: "getAppVersion"}), "__IOS_BRIDGE__");
           },
           checkForUpdates: function() {
+            window.prompt(JSON.stringify({m: "checkForUpdates"}), "__IOS_BRIDGE__");
+          },
+          installLatestUpdate: function() {
             window.prompt(JSON.stringify({m: "checkForUpdates"}), "__IOS_BRIDGE__");
           }
         };
@@ -159,45 +162,45 @@ final class MainViewController: UIViewController, WKUIDelegate, WKNavigationDele
     }
 
     private func checkForOtaUpdates() {
-        guard let url = URL(string: "https://api.github.com/repos/\(githubRepo)/releases/latest") else { return }
+        guard let url = URL(string: "https://raw.githubusercontent.com/\(githubRepo)/main/version.json?t=\(Int(Date().timeIntervalSince1970))") else { return }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6.0)
-        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("WiFiDashboard-iOS/\(appVersion)", forHTTPHeaderField: "User-Agent")
 
         URLSession.shared.dataTask(with: req) { [weak self] data, response, error in
             guard let self = self else { return }
             let httpCode = (response as? HTTPURLResponse)?.statusCode ?? 0
             DispatchQueue.main.async {
-                if error != nil || httpCode == 404 {
+                if error != nil || httpCode != 200 {
                     self.showAlert(
                         title: "Update Check",
-                        message: "Current version: v\(self.appVersion) (iOS).\nNo newer public GitHub Release found yet."
+                        message: "Current version: v\(self.appVersion) (iOS)."
                     )
                     return
                 }
                 guard let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
-                      let tagName = json["tag_name"] as? String else {
+                      let remoteVer = json["version"] as? String else {
                     self.showAlert(title: "Update Check", message: "You are on the latest version (v\(self.appVersion)).")
                     return
                 }
-                let htmlUrl = (json["html_url"] as? String) ?? "https://github.com/\(self.githubRepo)/releases"
-                let cleanTag = tagName.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+                let notes = (json["notes"] as? String) ?? "New update available."
+                let ipaUrl = (json["ipa_url"] as? String) ?? "https://github.com/\(self.githubRepo)"
+                let cleanTag = remoteVer.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
                 if cleanTag != self.appVersion {
                     let alert = UIAlertController(
-                        title: "Update Available: \(tagName)",
-                        message: "Current: v\(self.appVersion)\nLatest: \(tagName)",
+                        title: "Update Available: v\(cleanTag)",
+                        message: "Current: v\(self.appVersion)\nLatest: v\(cleanTag)\n\n\(notes)",
                         preferredStyle: .alert
                     )
-                    alert.addAction(UIAlertAction(title: "Open Release", style: .default) { _ in
-                        if let releaseUrl = URL(string: htmlUrl), releaseUrl.scheme == "https" {
-                            UIApplication.shared.open(releaseUrl)
+                    alert.addAction(UIAlertAction(title: "Download IPA", style: .default) { _ in
+                        if let dlUrl = URL(string: ipaUrl), dlUrl.scheme == "https" {
+                            UIApplication.shared.open(dlUrl)
                         }
                     })
                     alert.addAction(UIAlertAction(title: "Later", style: .cancel))
                     self.present(alert, animated: true)
                 } else {
-                    self.showAlert(title: "Up to Date", message: "You are running the latest version (v\(self.appVersion)).")
+                    self.showAlert(title: "Up to Date", message: "You are running the latest version (v\(self.appVersion)).\n\n\(notes)")
                 }
             }
         }.resume()

@@ -41,6 +41,10 @@ class MainActivity : AppCompatActivity() {
             settings.allowFileAccess = true
             settings.allowFileAccessFromFileURLs = false
             settings.allowUniversalAccessFromFileURLs = false
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.textZoom = 100
+            settings.setSupportZoom(false)
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
@@ -111,6 +115,11 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkForUpdates() {
             UpdateManager.checkForUpdates(this@MainActivity, silentIfUpToDate = false)
+        }
+
+        @JavascriptInterface
+        fun installLatestUpdate() {
+            UpdateManager.triggerDirectUpdate(this@MainActivity)
         }
     }
 

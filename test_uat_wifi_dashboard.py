@@ -516,6 +516,37 @@ There is 1 interface on the system:
         self.assertGreater(data["latency_ms"], 0)
         self.assertGreater(data["jitter_ms"], 0)
 
+    # -------------------------------------------------------------------------
+    # UAT-18: In-App Self-Updater & Dynamic Phone Resolution
+    # -------------------------------------------------------------------------
+    def test_uat_18_in_app_updater_and_dynamic_phone_resolution(self):
+        """UAT-18: Verify in-app self-update controls, version.json, and dynamic mobile viewport/CSS."""
+        res_ui = self.client.get("/")
+        self.assertEqual(res_ui.status_code, 200)
+        html = res_ui.get_data(as_text=True)
+
+        for elem in [
+            "viewport-fit=cover",
+            "env(safe-area-inset-top",
+            "clamp(",
+            'id="installInAppUpdateBtn"',
+            "installLatestUpdate",
+        ]:
+            self.assertIn(elem, html)
+
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(base_dir, "version.json"), "r", encoding="utf-8") as f:
+            import json
+            vdata = json.load(f)
+        self.assertEqual(vdata["version"], wd.APP_VERSION)
+        self.assertIn("apk_url", vdata)
+
+        with open(os.path.join(base_dir, "android_app", "app", "src", "main", "java", "com", "wifidashboard", "app", "MainActivity.kt"), "r", encoding="utf-8") as f:
+            main_kt = f.read()
+        self.assertIn("useWideViewPort = true", main_kt)
+        self.assertIn("textZoom = 100", main_kt)
+        self.assertIn("fun installLatestUpdate()", main_kt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

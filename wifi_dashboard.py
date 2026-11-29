@@ -21,7 +21,7 @@ import uuid
 from flask import Flask, jsonify, render_template_string, request
 
 app = Flask(__name__)
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "Lutfee/wifi-rssi-snr-dashboard"
 
 
@@ -1386,7 +1386,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>WiFi Dashboard &mdash; RSSI, SNR &amp; Network Diagnostics</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M14 29c10-10 26-10 36 0' stroke='%236366f1' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M21 36c6-6 16-6 22 0' stroke='%2306b6d4' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M27 43c3-3 7-3 10 0' stroke='%2310b981' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='48' r='3.5' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -1423,12 +1423,46 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       --text-secondary: #475569;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-primary);
       color: var(--text-primary);
       line-height: 1.5;
-      padding: 20px 24px 40px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    }
+    /* Dynamic Phone & Tablet Responsive Resolution */
+    @media (max-width: 768px) {
+      body {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(24px + env(safe-area-inset-bottom, 0px)) 10px;
+      }
+      .top-bar { padding: 12px 14px; gap: 10px; border-radius: 12px; }
+      .brand-title h1 { font-size: clamp(1rem, 4.2vw, 1.2rem); }
+      .brand-subtitle { font-size: 0.75rem; }
+      .controls-bar { width: 100%; gap: 6px; justify-content: flex-start; }
+      .control-group { font-size: 0.76rem; padding: 5px 8px; flex: 1 1 auto; }
+      button.btn { padding: 6px 10px; font-size: 0.76rem; }
+      .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .meta-item { padding: 9px 11px; }
+      .meta-value { font-size: 0.85rem; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .kpi-card { padding: 13px 14px; border-radius: 12px; }
+      .kpi-number { font-size: clamp(1.5rem, 6vw, 1.95rem); }
+      .kpi-stats { flex-wrap: wrap; gap: 4px; font-size: 0.72rem; }
+      .charts-grid, .tables-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .panel-card { padding: 14px; border-radius: 12px; }
+      .chart-container { height: clamp(195px, 32vh, 250px); }
+      #macAddressInput, #pingCustomIpInput { width: 100% !important; max-width: 100%; }
+    }
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      #activityReadinessGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     }
     /* Top Header */
     .top-bar {
@@ -2422,10 +2456,13 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
           <div>
-            <div style="font-size: 0.85rem; font-weight: 700;">Software &amp; OTA Updates</div>
-            <div id="settingsVersionLabel" style="font-size: 0.76rem; color: var(--text-secondary);">Current version: v1.1.0</div>
+            <div style="font-size: 0.85rem; font-weight: 700;">Software &amp; In-App OTA Updates</div>
+            <div id="settingsVersionLabel" style="font-size: 0.76rem; color: var(--text-secondary);">Current version: v1.2.0</div>
           </div>
-          <button type="button" id="checkUpdateBtn" class="btn btn-primary" style="font-size: 0.8rem;">Check for Updates</button>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="checkUpdateBtn" class="btn" style="font-size: 0.78rem;">Check Update</button>
+            <button type="button" id="installInAppUpdateBtn" class="btn btn-primary" style="font-size: 0.78rem;">Update in App</button>
+          </div>
         </div>
         <div id="settingsUpdateStatus" style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 8px; display: none;"></div>
       </div>
@@ -3773,7 +3810,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
           const info = await res.json();
           if (info.update_available) {
             if (settingsUpdateStatus) {
-              settingsUpdateStatus.innerHTML = `<span style="color: var(--accent-emerald); font-weight: 600;">New version ${escapeHtml(info.latest_version)} available!</span> <a href="${escapeHtml(info.release_url)}" target="_blank" style="color: var(--accent-cyan);">Open Release</a>`;
+              settingsUpdateStatus.innerHTML = `<span style="color: var(--accent-emerald); font-weight: 600;">New version ${escapeHtml(info.latest_version)} available!</span> ${escapeHtml(info.notes || '')} &mdash; Click <strong>Update in App</strong> above to install.`;
             }
           } else {
             if (settingsUpdateStatus) {
@@ -3787,6 +3824,45 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         } finally {
           checkUpdateBtn.textContent = orig;
           checkUpdateBtn.disabled = false;
+        }
+      });
+    }
+
+    const installInAppUpdateBtn = document.getElementById('installInAppUpdateBtn');
+    if (installInAppUpdateBtn) {
+      installInAppUpdateBtn.addEventListener('click', async () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.installLatestUpdate === 'function') {
+          if (settingsUpdateStatus) {
+            settingsUpdateStatus.style.display = 'block';
+            settingsUpdateStatus.textContent = 'Starting in-app APK download & installer...';
+          }
+          window.AndroidBridge.installLatestUpdate();
+          return;
+        }
+        const orig = installInAppUpdateBtn.textContent;
+        installInAppUpdateBtn.textContent = 'Updating...';
+        installInAppUpdateBtn.disabled = true;
+        if (settingsUpdateStatus) {
+          settingsUpdateStatus.style.display = 'block';
+          settingsUpdateStatus.textContent = 'Downloading latest update from GitHub in-app...';
+        }
+        try {
+          const res = await fetch('/api/apply-update', { method: 'POST' });
+          const info = await res.json();
+          if (settingsUpdateStatus) {
+            settingsUpdateStatus.textContent = info.message || 'Update downloaded!';
+            settingsUpdateStatus.style.color = info.success ? 'var(--accent-emerald)' : 'var(--accent-rose)';
+          }
+          if (info.success) {
+            setTimeout(() => window.location.reload(), 1500);
+          }
+        } catch (err) {
+          if (settingsUpdateStatus) {
+            settingsUpdateStatus.textContent = 'In-app update failed (check internet connection).';
+          }
+        } finally {
+          installInAppUpdateBtn.textContent = orig;
+          installInAppUpdateBtn.disabled = false;
         }
       });
     }
@@ -4045,50 +4121,85 @@ def api_check_update():
     import urllib.error
     import urllib.request
 
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": f"WiFiDashboard/{APP_VERSION}",
-        },
+    def _ver_tuple(v: str):
+        return tuple(int(p) if p.isdigit() else 0 for p in v.lstrip("vV").split("."))
+
+    # 1. Check version.json on main branch
+    v_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/version.json"
+    req_v = urllib.request.Request(
+        v_url,
+        headers={"User-Agent": f"WiFiDashboard/{APP_VERSION}"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req_v, timeout=5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-        latest_tag = str(payload.get("tag_name", "")).strip()
-        latest_clean = latest_tag.lstrip("vV")
-        def _ver_tuple(v: str):
-            return tuple(int(p) if p.isdigit() else 0 for p in v.split("."))
-        update_available = bool(latest_clean and _ver_tuple(latest_clean) > _ver_tuple(APP_VERSION))
+        remote_ver = str(payload.get("version", "")).strip()
+        notes = str(payload.get("notes", "")).strip()
+        update_available = bool(remote_ver and _ver_tuple(remote_ver) > _ver_tuple(APP_VERSION))
         return jsonify({
             "current_version": APP_VERSION,
-            "latest_version": latest_tag or f"v{APP_VERSION}",
+            "latest_version": f"v{remote_ver}" if remote_ver else f"v{APP_VERSION}",
             "update_available": update_available,
-            "release_url": payload.get("html_url", f"https://github.com/{GITHUB_REPO}/releases"),
-            "message": f"Update {latest_tag} is available!" if update_available else f"Up to date (v{APP_VERSION}).",
-        })
-    except urllib.error.HTTPError as e:
-        msg = (
-            f"No public GitHub Release published yet (current v{APP_VERSION})."
-            if e.code == 404
-            else f"Update check returned HTTP {e.code}."
-        )
-        return jsonify({
-            "current_version": APP_VERSION,
-            "latest_version": None,
-            "update_available": False,
-            "release_url": f"https://github.com/{GITHUB_REPO}/releases",
-            "message": msg,
+            "notes": notes,
+            "release_url": f"https://github.com/{GITHUB_REPO}",
+            "message": f"Update v{remote_ver} is available! ({notes})" if update_available else f"Up to date (v{APP_VERSION}).",
         })
     except Exception as e:
         return jsonify({
             "current_version": APP_VERSION,
             "latest_version": None,
             "update_available": False,
-            "release_url": f"https://github.com/{GITHUB_REPO}/releases",
+            "release_url": f"https://github.com/{GITHUB_REPO}",
             "message": f"Offline or unable to reach GitHub ({e}).",
         })
+
+
+@app.route("/api/apply-update", methods=["POST"])
+def api_apply_update():
+    """Download and apply the latest dashboard update directly in-app from GitHub HTTPS."""
+    import os
+    import sys
+    import urllib.request
+
+    try:
+        if getattr(sys, "frozen", False):
+            # Running as standalone WiFi_Dashboard.exe -> download latest EXE alongside current executable
+            exe_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/dist/WiFi_Dashboard.exe"
+            req = urllib.request.Request(exe_url, headers={"User-Agent": f"WiFiDashboard/{APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                if not resp.geturl().startswith("https://"):
+                    raise ValueError("Blocked non-HTTPS update redirect")
+                data = resp.read()
+            if len(data) < 1_000_000:
+                raise ValueError("Downloaded executable appears incomplete")
+            cur_exe = sys.executable
+            new_exe = cur_exe + ".new"
+            old_exe = cur_exe + ".old"
+            with open(new_exe, "wb") as f:
+                f.write(data)
+            if os.path.exists(old_exe):
+                try:
+                    os.remove(old_exe)
+                except OSError:
+                    pass
+            os.replace(cur_exe, old_exe)
+            os.replace(new_exe, cur_exe)
+            return jsonify({"success": True, "message": "Updated WiFi_Dashboard.exe in-place! Restart the app to load the new binary."})
+        else:
+            py_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/wifi_dashboard.py"
+            req = urllib.request.Request(py_url, headers={"User-Agent": f"WiFiDashboard/{APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if not resp.geturl().startswith("https://"):
+                    raise ValueError("Blocked non-HTTPS update redirect")
+                code = resp.read().decode("utf-8")
+            if "DASHBOARD_HTML" not in code:
+                raise ValueError("Invalid update payload")
+            target_path = os.path.abspath(__file__)
+            with open(target_path, "w", encoding="utf-8") as f:
+                f.write(code)
+            return jsonify({"success": True, "message": "In-app update applied! Reloading dashboard..."})
+    except Exception as e:
+        return jsonify({"success": False, "message": f"In-app update could not complete: {e}"})
 
 
 @app.route("/api/speedtest")
